@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Xunit;
 using FileSystemCommands;
+using Metadata;
 
 
 
@@ -51,5 +52,22 @@ public class FileSystemCommandsTests
         Assert.DoesNotContain("file2.log", consoleOutput);
         
         Directory.Delete(testDir, true);
+    }
+
+    [Fact]
+    public void MetaData_()
+    {
+        var stringWriter = new StringWriter();
+        Console.SetOut(stringWriter);
+        Program.Main(new[] { typeof(DirectorySizeCommand).Assembly.Location });
+        var output = stringWriter.ToString();
+        string expectedClass = "Класс DirectorySizeCommand:";
+        string expectedMethod = "Метод Execute";
+        string expectedAttr1 = "DisplayNameAttribute";
+        string expectedAttr2 = "VersionAttribute";
+        Assert.Contains(expectedClass, output);
+        Assert.Contains(expectedMethod, output);
+        Assert.Contains(expectedAttr1, output);
+        Assert.Contains(expectedAttr2, output);
     }
 }
