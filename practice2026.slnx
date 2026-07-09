@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="CommandRunner/CommandRunner.csproj" />
+  <Project Path="PluginA/PluginA.csproj" />
+  <Project Path="PluginB/PluginB.csproj" />
+  <Project Path="PluginC/PluginC.csproj" />
+  <Project Path="task10/task10.csproj" />
+  <Project Path="task10tests/task10tests.csproj" />
+</Solution>
