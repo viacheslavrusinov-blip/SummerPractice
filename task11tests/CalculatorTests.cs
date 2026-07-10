@@ -39,7 +39,7 @@ public class CalculatorTests
     public void Calculator_ShouldCalculateDivision()
     {
         var calculator = CalculatorGenerator.CreateCalculator(classCode);
-        Assert.Equal(3, calculator.Div(4, 2));
+        Assert.Equal(2, calculator.Div(4, 2));
     }
 
 }
