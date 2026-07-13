@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 
@@ -9,6 +10,7 @@ public class CustomCollection<T> : IEnumerable<T>
     private readonly List<T> _items = new();
 
     public void Add(T item) => _items.Add(item);
+    public bool Remove(T item) => _items.Remove(item);
     public IEnumerator<T> GetEnumerator() => _items.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     public IEnumerable<T> GetReverseEnumerator()
@@ -25,7 +27,10 @@ public class CustomCollection<T> : IEnumerable<T>
             yield return start+i;
         }
     }
-     public IEnumerable<T> FilterAndSort(Func<T, bool> predicate, Func<T, IComparable> keySelector) => from info in _items 
-     where predicate(info) orderby keySelector(info) ascending 
-     select info;
+    public IEnumerable<T> FilterAndSort(Func<T, bool> predicate, Func<T, IComparable> keySelector)
+    {
+        if (predicate == null) throw new ArgumentNullException(nameof(predicate));
+        if (keySelector == null) throw new ArgumentNullException(nameof(keySelector));
+        _items.Where(predicate).OrderBy(keySelector);
+    }
 }
