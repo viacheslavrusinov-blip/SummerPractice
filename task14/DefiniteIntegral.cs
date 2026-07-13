@@ -34,6 +34,17 @@ namespace task14
             return integralResult;
         }
 
+        public static double SolveSingleThread(double a, double b, Func<double, double> function, double step)
+        {
+            double sum = 0.0;
+            for (double x = a; x < b; x += step)
+        {
+            double nextX = Math.Min(x + step, b);
+            sum += (function(x) + function(nextX)) / 2.0 * (nextX - x);
+        }
+            return sum;
+        }
+
         private static void AddSafe(ref double target, double value)
         {
             double initialValue, computedValue;
