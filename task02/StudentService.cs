@@ -28,8 +28,9 @@ public class StudentService
     public ILookup<string, Student> GroupStudentsByFaculty() => _students.ToLookup(student => student.Faculty);
     public string GetFacultyWithHighestAverageGrade()
     {
-        var groupByFaculty = from student in _students group student.Grades.Average() by student.Faculty;
-        var groupByOrderAverageGrade = from studentAverageGrade in groupByFaculty orderby studentAverageGrade.Average()  descending select studentAverageGrade;
-        return groupByOrderAverageGrade.First().Key; 
+        return _students
+        .GroupBy(student => student.Faculty)
+        .OrderByDescending(group => group.SelectMany(student => student.Grades).Average())
+        .FirstOrDefault()?.Key;
     }
 }
