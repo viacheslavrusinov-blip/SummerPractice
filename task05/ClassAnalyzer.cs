@@ -15,7 +15,7 @@ public class ClassAnalyzer
     }
     public IEnumerable<string> GetPublicMethods()
     {
-        var listPublicMethods = _type.GetMethods();
+        var listPublicMethods = _type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
         return from method in listPublicMethods 
         select method.Name;
 
