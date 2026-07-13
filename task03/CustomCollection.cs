@@ -31,6 +31,6 @@ public class CustomCollection<T> : IEnumerable<T>
     {
         if (predicate == null) throw new ArgumentNullException(nameof(predicate));
         if (keySelector == null) throw new ArgumentNullException(nameof(keySelector));
-        _items.Where(predicate).OrderBy(keySelector);
+        return _items.Where(predicate).OrderBy(keySelector);
     }
 }
