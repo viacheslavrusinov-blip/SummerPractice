@@ -30,9 +30,15 @@ public class ServerThread
 
     public void RunServerThread()
     {
-        try
+        while (!_hardStopRequested)
         {
-            foreach (var command in queue.GetConsumingEnumerable())
+            if (queue.IsCompleted)
+            {
+                break;
+            }
+
+            
+            if (queue.TryTake(out ICommand command, 100))
             {
                 try
                 {
@@ -42,15 +48,7 @@ public class ServerThread
                 {
                     exceptionHandler?.Handle(command, ex);
                 }
-                if (_hardStopRequested)
-                {
-                    break;
-                }
             }
-        }
-        catch (ThreadInterruptedException)
-        {
-            Console.WriteLine("Поток был прерван");
         }
     }
 }
