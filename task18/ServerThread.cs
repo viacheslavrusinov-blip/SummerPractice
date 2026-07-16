@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
+
 namespace task17;
 
 public class ServerThread
@@ -10,16 +11,15 @@ public class ServerThread
     public readonly IExceptionHandler? exceptionHandler;
     private volatile bool _hardStopRequested;
     public readonly IScheduler scheduler;
+
     public ServerThread()
     {
         queue = new BlockingCollection<ICommand>();
         scheduler = new Scheduler();
         thread = new Thread(RunServerThread);
         thread.Start();
-
     }
 
-    
     public void HardStop()
     {
         _hardStopRequested = true;
@@ -38,6 +38,7 @@ public class ServerThread
             {
                 break;
             }
+            
             ICommand? currentCommand = null;
 
             try
@@ -46,19 +47,20 @@ public class ServerThread
                 {
                     if (queue.TryTake(out currentCommand, 0))
                     {
-                        currentCommand.Execute();
+                        ProcessCommand(currentCommand);
                     }
+                    
                     currentCommand = scheduler.Select();
                     if (currentCommand != null)
                     {
-                        currentCommand.Execute();
+                        ProcessCommand(currentCommand);
                     }
                 }
                 else
                 {
                     if (queue.TryTake(out currentCommand, 100))
                     {
-                        currentCommand.Execute();
+                        ProcessCommand(currentCommand);
                     }
                 }
             }
@@ -69,6 +71,14 @@ public class ServerThread
                     exceptionHandler?.Handle(currentCommand, ex);
                 }                
             }
+        }
+    }
+    private void ProcessCommand(ICommand command)
+    {
+        command.Execute();
+        if (command is ILongCommand longCommand && !longCommand.IsCompleted)
+        {
+            scheduler.Add(command);
         }
     }
 }

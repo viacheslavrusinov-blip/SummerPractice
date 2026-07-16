@@ -3,89 +3,86 @@ using System.Collections.Generic;
 using Xunit;
 using task17;
 
-namespace task17tests 
+namespace task17tests;
+
+public class ServerThreadTests
 {
-    public class ServerThreadTests
+    private class TestFastCommand : ICommand
     {
-        private class TestFastCommand : ICommand
-        {
-            public bool IsExecuted { get; private set; }
-            
-            public void Execute()
-            {
-                IsExecuted = true;
-            }
-        }
-        private class TestLongCommand : ICommand
-        {
-            private readonly IScheduler _scheduler;
-            private readonly Action _onExecute;
-            
-            public int TargetSteps { get; }
-            public int CurrentStep { get; private set; }
+        public bool IsExecuted { get; private set; }
+        public void Execute() => IsExecuted = true;
+    }
 
-            public TestLongCommand(IScheduler scheduler, int targetSteps, Action onExecute = null)
-            {
-                _scheduler = scheduler;
-                TargetSteps = targetSteps;
-                _onExecute = onExecute;
-  
-            }
+    private class TestLongCommand : ILongCommand
+    {
+        private int _currentStep = 0;
+        private readonly int _targetSteps;
+        private readonly Action? _onExecute;
 
-            public void Execute()
-            {
-                if (CurrentStep < TargetSteps)
-                {
-                    CurrentStep++;
-                    _onExecute?.Invoke(); 
-                    if (CurrentStep < TargetSteps)
-                    {
-                        _scheduler.Add(this);
-                    }
-                }
-            }
+        public TestLongCommand(int targetSteps, Action? onExecute = null)
+        {
+            _targetSteps = targetSteps;
+            _onExecute = onExecute;
         }
 
-        [Fact]
-        public void ServerThread_ShouldExecute_FastCommand()
-        {
-            var server = new ServerThread();
-            var fastCommand = new TestFastCommand();
-            server.queue.Add(fastCommand);
-            server.SoftStop();
-            server.thread.Join();
-            Assert.True(fastCommand.IsExecuted);
-        }
+        public bool IsCompleted => _currentStep >= _targetSteps;
 
-        [Fact]
-        public void ServerThread_ShouldExecute_LongCommand_ToTheEnd()
+        public void Execute()
         {
-            var server = new ServerThread();
-            int requiredSteps = 5;
-            var longCommand = new TestLongCommand(server.scheduler, requiredSteps);
-            server.queue.Add(longCommand);
-            server.SoftStop();
-            server.thread.Join();
-            Assert.Equal(requiredSteps, longCommand.CurrentStep);
-        }
-
-        [Fact]
-        public void ServerThread_ShouldAlternate_LongCommands_RoundRobin()
-        {
-            var server = new ServerThread();
-            var testExecutionLogs = new List<string>();
-            var cmdA = new TestLongCommand(server.scheduler, 3, () => testExecutionLogs.Add("A"));
-            var cmdB = new TestLongCommand(server.scheduler, 3, () => testExecutionLogs.Add("B"));
-            server.queue.Add(cmdA);
-            server.queue.Add(cmdB);
-
-            server.SoftStop();
-            server.thread.Join();
-            Assert.Equal(6, testExecutionLogs.Count);
-            for (int i = 0; i < testExecutionLogs.Count - 1; i++)
+            if (!IsCompleted)
             {
-                Assert.NotEqual(testExecutionLogs[i], testExecutionLogs[i + 1]);
+                _currentStep++;
+                _onExecute?.Invoke();
             }
+        }
+    }
+
+    [Fact]
+    public void ServerThread_ShouldExecute_FastCommand()
+    {
+        var server = new ServerThread();
+        var command = new TestFastCommand();
+
+        server.queue.Add(command);
+        server.SoftStop();
+        server.thread.Join();
+
+        Assert.True(command.IsExecuted);
+    }
+
+    [Fact]
+    public void ServerThread_ShouldExecute_LongCommand_ToCompletion()
+    {
+        var server = new ServerThread();
+        var Commandlog = new List<string>();
+        var longCommand = new TestLongCommand(5, () => Commandlog.Add("X"));
+
+        server.queue.Add(longCommand);
+        server.SoftStop();
+        server.thread.Join();
+
+        Assert.True(longCommand.IsCompleted);
+        Assert.Equal(5, Commandlog.Count);
+    }
+
+    [Fact]
+    public void ServerThread_ShouldAlternate_RoundRobin()
+    {
+        var server = new ServerThread();
+        var Commandlog = new List<string>();
+
+        var cmdA = new TestLongCommand(3, () => Commandlog.Add("A"));
+        var cmdB = new TestLongCommand(3, () => Commandlog.Add("B"));
+
+        server.queue.Add(cmdA);
+        server.queue.Add(cmdB);
+        server.SoftStop();
+        server.thread.Join();
+
+        Assert.Equal(6, Commandlog.Count);
+        for (int i = 0; i < Commandlog.Count - 1; i++)
+        {
+            Assert.NotEqual(Commandlog[i], Commandlog[i + 1]);
         }
     }
 }
